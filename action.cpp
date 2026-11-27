@@ -110,19 +110,3 @@ QByteArray Actions::CoverPosition::request(quint16 endpointId, const QVariant &d
 
     return InteractionModel::invokeRequest(CommandPath(endpointId, Clusters::WindowCovering::Id, Clusters::WindowCovering::Commands::GoToLiftPercentage), fields);
 }
-
-QByteArray Actions::PowerOnStatus::request(quint16 endpointId, const QVariant &data)
-{
-    QList <QString> list = {"off", "on", "toggle", "previous"};
-    int index = list.indexOf(data.toString());
-    MatterTLV::Encoder value;
-
-    switch (index)
-    {
-        case 0 ... 2: value.encodeUnsignedInt(0, static_cast <quint64> (index)); break;
-        case 3:       value.encodeNull(0); break; // null means previous state
-        default:      return QByteArray();
-    }
-
-    return InteractionModel::writeRequest(AttributePath(endpointId, Clusters::OnOff::Id, Clusters::OnOff::Attributes::StartUpOnOff), value);
-}

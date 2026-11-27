@@ -100,16 +100,6 @@ namespace Actions
         QByteArray request(quint16 endpointId, const QVariant &data) override;
 
     };
-
-    class PowerOnStatus : public ActionObject
-    {
-
-    public:
-
-        PowerOnStatus(void) : ActionObject("powerOnStatus", Clusters::OnOff::Id, MatterProtocol::InteractionModelOpcode::WriteRequest) {}
-        QByteArray request(quint16 endpointId, const QVariant &data) override;
-
-    };
 }
 
 #endif

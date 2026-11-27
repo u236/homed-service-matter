@@ -779,13 +779,7 @@ QList <AttributePath> Matter::subscriptionAttributes(DeviceObject *device)
         bool hueSaturation = capabilities & Clusters::ColorControl::Capabilities::HueSaturation, colorTemperature = capabilities & Clusters::ColorControl::Capabilities::ColorTemperature;
 
         if (endpoint->clusters().contains(Clusters::OnOff::Id))
-        {
             list.append(AttributePath(it.key(), Clusters::OnOff::Id, Clusters::OnOff::Attributes::OnOff));
-
-            // StartUpOnOff attribute is optional without lighting feature, unsupported attribute may break the whole subscription
-            if (endpoint->meta().value("onOffFeatures").toUInt() & Clusters::OnOff::Features::LT)
-                list.append(AttributePath(it.key(), Clusters::OnOff::Id, Clusters::OnOff::Attributes::StartUpOnOff));
-        }
 
         if (endpoint->clusters().contains(Clusters::LevelControl::Id))
             list.append(AttributePath(it.key(), Clusters::LevelControl::Id, Clusters::LevelControl::Attributes::CurrentLevel));
@@ -1324,13 +1318,6 @@ bool Matter::parseDiscovery(DeviceObject *device, SessionInfo *session, const QL
 
                 break;
 
-            case Clusters::OnOff::Id:
-
-                if (report.path.attributeId == Clusters::OnOff::Attributes::FeatureMap)
-                    key = "onOffFeatures";
-
-                break;
-
             case Clusters::ColorControl::Id:
 
                 switch (report.path.attributeId)
@@ -1401,9 +1388,6 @@ bool Matter::parseDiscovery(DeviceObject *device, SessionInfo *session, const QL
 
         for (auto it = clusters.begin(); it != clusters.end(); it++)
         {
-            if (it.value().contains(Clusters::OnOff::Id))
-                attributes.append(AttributePath(it.key(), Clusters::OnOff::Id, Clusters::OnOff::Attributes::FeatureMap));
-
             if (it.value().contains(Clusters::ColorControl::Id))
             {
                 attributes.append(AttributePath(it.key(), Clusters::ColorControl::Id, Clusters::ColorControl::Attributes::ColorCapabilities));

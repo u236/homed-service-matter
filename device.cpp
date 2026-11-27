@@ -331,14 +331,6 @@ void DeviceList::setupEndpoint(DeviceObject *device, quint8 endpointId)
             else
                 endpoint->exposes().append(Expose(new SwitchObject));
         }
-
-        // StartUpOnOff attribute is mandatory with lighting feature only
-        if (endpoint->meta().value("onOffFeatures").toUInt() & Clusters::OnOff::Features::LT)
-        {
-            endpoint->properties().append(Property(new Properties::PowerOnStatus));
-            endpoint->actions().append(Action(new Actions::PowerOnStatus));
-            endpoint->exposes().append(Expose(new SelectObject("powerOnStatus")));
-        }
     }
 
     if (clusters.contains(Clusters::LevelControl::Id))

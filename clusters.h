@@ -151,8 +151,6 @@ namespace Clusters
         namespace Attributes
         {
             const quint32 OnOff                         = 0x0000;
-            const quint32 StartUpOnOff                  = 0x4003;
-            const quint32 FeatureMap                    = 0xFFFC;
         }
 
         namespace Commands
@@ -160,12 +158,6 @@ namespace Clusters
             const quint32 Off                           = 0x0000;
             const quint32 On                            = 0x0001;
             const quint32 Toggle                        = 0x0002;
-        }
-
-        namespace Features
-        {
-            const quint32 LT                            = 1 << 0; // lighting, makes StartUpOnOff mandatory
-            const quint32 DF                            = 1 << 1; // dead front behavior
         }
     }
 

@@ -256,22 +256,3 @@ void Properties::SwitchCount::parseEvent(quint32 eventId, const MatterTLV::Eleme
 
     m_value = count;
 }
-
-void Properties::PowerOnStatus::parseAttribute(quint32 attributeId, const MatterTLV::Element &data)
-{
-    if (attributeId != Clusters::OnOff::Attributes::StartUpOnOff)
-        return;
-
-    if (data.type == MatterTLV::Type::Null)
-    {
-        m_value = "previous"; // null means previous state
-        return;
-    }
-
-    switch (data.value.toUInt())
-    {
-        case 0: m_value = "off"; break;
-        case 1: m_value = "on"; break;
-        case 2: m_value = "toggle"; break;
-    }
-}
