@@ -26,7 +26,7 @@ QByteArray Actions::Level::request(quint16 endpointId, const QVariant &data)
     MatterTLV::Encoder fields;
 
     fields.openStructure();
-    fields.encodeUnsignedInt(0, static_cast <quint8> (data.toUInt() * 0xFE / 0xFF)); // level, 0xFE is maximum
+    fields.encodeUnsignedInt(0, static_cast <quint8> (round(data.toUInt() * 0xFE / static_cast <double> (0xFF)))); // level, 0xFE is maximum
     fields.encodeUnsignedInt(1, 0); // transition time
     fields.encodeUnsignedInt(2, 0); // options mask
     fields.encodeUnsignedInt(3, 0); // options override
@@ -47,8 +47,8 @@ QByteArray Actions::ColorHS::request(quint16 endpointId, const QVariant &data)
     Color(list.at(0).toDouble() / 0xFF, list.at(1).toDouble() / 0xFF, list.at(2).toDouble() / 0xFF).toHS(&hue, &saturation);
 
     fields.openStructure();
-    fields.encodeUnsignedInt(0, static_cast <quint8> (hue * 0xFE));
-    fields.encodeUnsignedInt(1, static_cast <quint8> (saturation * 0xFE));
+    fields.encodeUnsignedInt(0, static_cast <quint8> (round(hue * 0xFE)));
+    fields.encodeUnsignedInt(1, static_cast <quint8> (round(saturation * 0xFE)));
     fields.encodeUnsignedInt(2, 0); // transition time
     fields.encodeUnsignedInt(3, 0); // options mask
     fields.encodeUnsignedInt(4, 0); // options override

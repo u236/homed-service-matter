@@ -30,7 +30,7 @@ void Properties::Level::parseAttribute(quint32 attributeId, const MatterTLV::Ele
     if (attributeId != Clusters::LevelControl::Attributes::CurrentLevel)
         return;
 
-    m_value = qMin(data.value.toUInt() * 0xFF / 0xFE, 0xFFu); // 0xFE is maximum level
+    m_value = qMin(static_cast <quint32> (round(data.value.toUInt() * 0xFF / static_cast <double> (0xFE))), 0xFFu); // 0xFE is maximum level
 }
 
 void Properties::ColorHS::parseAttribute(quint32 attributeId, const MatterTLV::Element &data)
@@ -57,7 +57,7 @@ void Properties::ColorHS::parseAttribute(quint32 attributeId, const MatterTLV::E
         return;
 
     color = Color::fromHS(m_hue / static_cast <double> (0xFE), m_saturation / static_cast <double> (0xFE));
-    m_value = QList <QVariant> {static_cast <int> (color.r() * 0xFF), static_cast <int> (color.g() * 0xFF), static_cast <int> (color.b() * 0xFF)};
+    m_value = QList <QVariant> {static_cast <int> (round(color.r() * 0xFF)), static_cast <int> (round(color.g() * 0xFF)), static_cast <int> (round(color.b() * 0xFF))};
 }
 
 void Properties::ColorTemperature::parseAttribute(quint32 attributeId, const MatterTLV::Element &data)
