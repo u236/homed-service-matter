@@ -89,7 +89,7 @@ void Controller::mqttReceived(const QByteArray &message, const QMqttTopicName &t
                 break;
 
             case Command::updateDevice:
-                m_matter->updateDevice(json.value("device").toString(), mqttSafe(json.value("name").toString()), json.value("note").toString(), json.value("active").toBool(true), json.value("discovery").toBool(true), json.value("cloud").toBool(true));
+                m_matter->updateDevice(json.value("device").toString(), mqttSafe(json.value("name").toString()), json.value("note").toString(), json.value("active").toBool(true), json.value("discovery").toBool(), json.value("cloud").toBool());
                 break;
 
             case Command::removeDevice:
