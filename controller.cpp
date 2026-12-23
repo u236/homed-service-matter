@@ -57,7 +57,7 @@ void Controller::mqttConnected(void)
     for (int i = 0; i < m_matter->devices()->count(); i++)
         updateAvailability(m_matter->devices()->at(i).data());
 
-    m_matter->devices()->storeDatabase();
+    m_matter->devices()->store();
     mqttPublishService();
 }
 
@@ -166,7 +166,7 @@ void Controller::deviceUpdated(DeviceObject *device)
 {
     logInfo << device << "successfully updated";
     publishExposes(device);
-    m_matter->devices()->storeDatabase(true);
+    m_matter->devices()->store(true);
 }
 
 void Controller::endpointUpdated(DeviceObject *device, quint8 endpointId)

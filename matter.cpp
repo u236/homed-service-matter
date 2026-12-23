@@ -284,7 +284,7 @@ Matter::Matter(QSettings *config, QObject *parent) : QObject(parent), m_searchTi
 
         setFabricCredentials(fabricKey, ipk, operationalKey, QByteArray(), QByteArray(), rootCaId);
         m_devices->setFabricCredentials(m_fabricKey, m_ipk, m_operationalKey, m_controllerNoc, m_controllerRcac, m_rootCaId);
-        m_devices->storeDatabase(true);
+        m_devices->store(true);
         return;
     }
 
@@ -376,7 +376,7 @@ void Matter::discoverDevice(const QString &deviceName)
     emit deviceEvent(device.data(), Event::aboutToUpdate);
 
     device->endpoints().clear();
-    m_devices->storeDatabase(true);
+    m_devices->store(true);
 
     discoverDevice(device.data());
 }
@@ -426,7 +426,7 @@ void Matter::updateDevice(const QString &deviceName, const QString &name, const 
 
     logInfo << device << "successfully updated";
     emit deviceEvent(device.data(), Event::updated);
-    m_devices->storeDatabase(true);
+    m_devices->store(true);
 }
 
 void Matter::removeDevice(const QString &deviceName)
@@ -662,7 +662,7 @@ void Matter::releaseDevice(DeviceObject *device, bool success)
         return;
 
     m_devices->removeAt(index);
-    m_devices->storeDatabase(true);
+    m_devices->store(true);
 }
 
 void Matter::shareDevice(DeviceObject *device, quint16 timeout)
@@ -1432,7 +1432,7 @@ bool Matter::parseDiscovery(DeviceObject *device, SessionInfo *session, const QL
             device->storeSession(active);
     }
 
-    m_devices->storeDatabase(true);
+    m_devices->store(true);
     return true;
 }
 
@@ -2289,7 +2289,7 @@ void Matter::retransmitFailed(quint32 messageCounter, quint16 exchangeId, const 
     {
         logWarning << device << "resumed CASE session failed before first encrypted response, retrying with full handshake";
         device->setResumption(QByteArray(), QByteArray());
-        m_devices->storeDatabase(true);
+        m_devices->store(true);
     }
 
     deviceUnreachable(device.data());
@@ -2693,7 +2693,7 @@ void Matter::caseEstablished(quint16 localSessionId, quint16 peerSessionId)
     if (device->batteryPowered())
         device->storeSession(&info);
 
-    m_devices->storeDatabase(true);
+    m_devices->store(true);
 
     device->setAvailability(Availability::Online);
     device->setReconnectTime(0);
@@ -2727,7 +2727,7 @@ void Matter::caseFailed(const QString &reason)
     {
         logInfo << device << "resumption data cleared, next attempt will be full handshake";
         device->setResumption(QByteArray(), QByteArray());
-        m_devices->storeDatabase(true);
+        m_devices->store(true);
     }
 
     logDebug(m_debug) << device << "CASE retry in 10-15 seconds";

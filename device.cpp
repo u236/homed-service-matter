@@ -71,13 +71,13 @@ void DeviceObject::updateEndpoint(quint8 endpointId)
     emit endpointUpdated(this, endpointId);
 }
 
-DeviceList::DeviceList(QSettings *config, QObject *parent) : QObject(parent), m_databaseTimer(new QTimer(this)), m_sync(false), m_rootCaId(0)
+DeviceList::DeviceList(QSettings *config, QObject *parent) : QObject(parent), m_timer(new QTimer(this)), m_sync(false), m_rootCaId(0)
 {
     QFile file(config->value("device/expose", reinterpret_cast <HOMEd*> (parent)->basePath().append("share/homed-common/expose.json")).toString());
 
     ExposeObject::registerMetaTypes();
 
-    m_databaseFile.setFileName(config->value("device/database", "/opt/homed-matter/database.json").toString());
+    m_file.setFileName(config->value("device/database", "/opt/homed-matter/database.json").toString());
     m_names = config->value("mqtt/names", false).toBool();
 
     if (file.open(QFile::ReadOnly))
@@ -86,8 +86,8 @@ DeviceList::DeviceList(QSettings *config, QObject *parent) : QObject(parent), m_
         file.close();
     }
 
-    connect(m_databaseTimer, &QTimer::timeout, this, &DeviceList::writeDatabase);
-    m_databaseTimer->setSingleShot(true);
+    connect(m_timer, &QTimer::timeout, this, &DeviceList::writeDatabase);
+    m_timer->setSingleShot(true);
 }
 
 DeviceList::~DeviceList(void)
@@ -100,13 +100,13 @@ void DeviceList::init(void)
 {
     QJsonObject json, fabric;
 
-    if (!m_databaseFile.open(QFile::ReadOnly))
+    if (!m_file.open(QFile::ReadOnly))
         return;
 
-    json = QJsonDocument::fromJson(m_databaseFile.readAll()).object();
+    json = QJsonDocument::fromJson(m_file.readAll()).object();
     fabric = json.value("fabric").toObject();
 
-    unserializeDevices(json.value("devices").toArray());
+    unserialize(json.value("devices").toArray());
 
     m_fabricKey = QByteArray::fromHex(fabric.value("key").toString().toUtf8());
     m_ipk = QByteArray::fromHex(fabric.value("ipk").toString().toUtf8());
@@ -115,15 +115,15 @@ void DeviceList::init(void)
     m_controllerRcac = QByteArray::fromHex(fabric.value("controllerRCAC").toString().toUtf8());
     m_rootCaId = fabric.value("rootCAId").toString().toULongLong(nullptr, 16);
 
-    m_databaseFile.close();
+    m_file.close();
 }
 
-void DeviceList::storeDatabase(bool sync)
+void DeviceList::store(bool sync)
 {
     if (sync)
         m_sync = true;
 
-    m_databaseTimer->start(STORE_DATABASE_DELAY);
+    m_timer->start(STORE_DATABASE_DELAY);
 }
 
 void DeviceList::setFabricCredentials(const QByteArray &fabricKey, const QByteArray &ipk, const QByteArray &operationalKey, const QByteArray &controllerNoc, const QByteArray &controllerRcac, quint64 rootCaId)
@@ -526,7 +526,7 @@ void DeviceList::updateMultiple(DeviceObject *device)
     }
 }
 
-void DeviceList::unserializeDevices(const QJsonArray &devices)
+void DeviceList::unserialize(const QJsonArray &devices)
 {
     for (int i = 0; i < devices.count(); i++)
     {
@@ -555,7 +555,7 @@ void DeviceList::unserializeDevices(const QJsonArray &devices)
     logInfo << count() << "devices loaded";
 }
 
-QJsonArray DeviceList::serializeDevices(void)
+QJsonArray DeviceList::serialize(void)
 {
     QJsonArray array;
 
@@ -639,7 +639,7 @@ QJsonArray DeviceList::serializeDevices(void)
 
 void DeviceList::writeDatabase(void)
 {
-    HOMEd *controller = reinterpret_cast <HOMEd*> (parent());
+    HOMEd *homed = reinterpret_cast <HOMEd*> (parent());
     QJsonObject json, fabric;
 
     if (!m_fabricKey.isEmpty())
@@ -652,8 +652,8 @@ void DeviceList::writeDatabase(void)
         fabric.insert("controllerRCAC", QString(m_controllerRcac.toHex()));
     }
 
-    json = {{"devices", serializeDevices()}, {"fabric", fabric}, {"names", m_names}, {"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};
-    controller->mqttPublishStatus(json);
+    json = {{"devices", serialize()}, {"fabric", fabric}, {"names", m_names}, {"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};
+    homed->mqttPublishStatus(json);
 
     if (!m_sync)
         return;
@@ -661,7 +661,7 @@ void DeviceList::writeDatabase(void)
     json.remove("names");
     m_sync = false;
 
-    if (controller->writeFile(m_databaseFile, QJsonDocument(json).toJson(QJsonDocument::Compact)))
+    if (homed->writeFile(m_file, QJsonDocument(json).toJson(QJsonDocument::Compact)))
         return;
 
     logWarning << "Database not stored";

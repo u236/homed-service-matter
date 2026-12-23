@@ -153,7 +153,7 @@ public:
     inline quint64 rootCaId(void) { return m_rootCaId; }
 
     void init(void);
-    void storeDatabase(bool sync = false);
+    void store(bool sync = false);
     void setFabricCredentials(const QByteArray &fabricKey, const QByteArray &ipk, const QByteArray &operationalKey, const QByteArray &controllerNoc, const QByteArray &controllerRcac, quint64 rootCaId);
 
     quint64 generateNodeId(void);
@@ -168,8 +168,8 @@ public:
 
 private:
 
-    QTimer *m_databaseTimer;
-    QFile m_databaseFile;
+    QTimer *m_timer;
+    QFile m_file;
     bool m_names, m_sync;
 
     QByteArray m_fabricKey, m_ipk, m_operationalKey, m_controllerNoc, m_controllerRcac;
@@ -177,8 +177,8 @@ private:
 
     QMap <QString, QVariant> m_exposeOptions;
 
-    void unserializeDevices(const QJsonArray &devices);
-    QJsonArray serializeDevices(void);
+    void unserialize(const QJsonArray &devices);
+    QJsonArray serialize(void);
 
 private slots:
 
