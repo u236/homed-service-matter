@@ -624,7 +624,26 @@ QJsonArray DeviceList::serialize(void)
 void DeviceList::writeDatabase(void)
 {
     HOMEd *homed = reinterpret_cast <HOMEd*> (parent());
+    QJsonArray devices = serialize(), list;
     QJsonObject json, fabric;
+
+    // status is retained and visible to any MQTT client, keys must be stored in database only
+    for (auto it = devices.begin(); it != devices.end(); it++)
+    {
+        QJsonObject item = it->toObject();
+
+        item.remove("resumptionID");
+        item.remove("resumptionSharedSecret");
+        item.remove("session");
+
+        list.append(item);
+    }
+
+    json = {{"devices", list}, {"names", m_names}, {"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};
+    homed->mqttPublishStatus(json);
+
+    if (!m_sync)
+        return;
 
     if (!m_fabricKey.isEmpty())
     {
@@ -636,12 +655,8 @@ void DeviceList::writeDatabase(void)
         fabric.insert("controllerRCAC", QString(m_controllerRcac.toHex()));
     }
 
-    json = {{"devices", serialize()}, {"fabric", fabric}, {"names", m_names}, {"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};
-    homed->mqttPublishStatus(json);
-
-    if (!m_sync)
-        return;
-
+    json.insert("devices", devices);
+    json.insert("fabric", fabric);
     json.remove("names");
     m_sync = false;
 
