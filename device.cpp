@@ -195,9 +195,6 @@ Device DeviceList::parse(const QJsonObject &json)
     QJsonArray endpoints = json.value("endpoints").toArray();
     Device device;
 
-    if (!nodeId) // TODO: remove after migration from 0.0.4
-        nodeId = json.value("id").toString().toULongLong(nullptr, 16);
-
     if (name.isEmpty() || !nodeId)
         return Device();
 
@@ -213,17 +210,10 @@ Device DeviceList::parse(const QJsonObject &json)
     device->setFabricIndex(static_cast <quint8> (json.value("fabricIndex").toInt()));
     device->setManufacturerName(json.value("manufacturerName").toString());
     device->setModelName(json.value("modelName").toString());
-
-    if (json.contains("networkAddress"))
-        device->setNetworkAddress(QHostAddress(json.value("networkAddress").toString()));
-
-    if (json.contains("networkPort"))
-        device->setNetworkPort(static_cast <quint16> (json.value("networkPort").toInt()));
-
+    device->setNetworkAddress(QHostAddress(json.value("networkAddress").toString()));
+    device->setNetworkPort(static_cast <quint16> (json.value("networkPort").toInt(MATTER_PORT)));
     device->setResumption(QByteArray::fromHex(json.value("resumptionID").toString().toLatin1()), QByteArray::fromHex(json.value("resumptionSharedSecret").toString().toLatin1()));
-
-    if (json.contains("lastSeen"))
-        device->setLastSeen(json.value("lastSeen").toVariant().toLongLong());
+    device->setLastSeen(json.value("lastSeen").toVariant().toLongLong());
 
     for (int i = 0; i < endpoints.count(); i++)
     {
@@ -523,7 +513,7 @@ void DeviceList::unserialize(const QJsonArray &devices)
         QJsonObject json = devices.at(i).toObject();
         Device device;
 
-        if (!byName(json.value("name").toString()).isNull())
+        if (!byName(json.value("nodeId").toString()).isNull() || !byName(json.value("name").toString()).isNull())
             continue;
 
         device = parse(json);
