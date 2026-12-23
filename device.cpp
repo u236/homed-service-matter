@@ -203,21 +203,16 @@ Device DeviceList::parse(const QJsonObject &json)
 
     device = Device(new DeviceObject(nodeId, name));
 
-    if (json.contains("active"))
-        device->setActive(json.value("active").toBool());
-
-    if (json.contains("discovery"))
-        device->setDiscovery(json.value("discovery").toBool());
-
-    if (json.contains("cloud"))
-        device->setCloud(json.value("cloud").toBool());
-
+    device->setActive(json.value("active").toBool(true));
+    device->setDiscovery(json.value("discovery").toBool());
+    device->setCloud(json.value("cloud").toBool());
+    device->setThread(json.value("thread").toBool(QHostAddress(json.value("networkAddress").toString()).protocol() == QAbstractSocket::IPv6Protocol));
     device->setNote(json.value("note").toString());
     device->setVendorId(static_cast <quint16> (json.value("vendorId").toInt()));
     device->setProductId(static_cast <quint16> (json.value("productId").toInt()));
+    device->setFabricIndex(static_cast <quint8> (json.value("fabricIndex").toInt()));
     device->setManufacturerName(json.value("manufacturerName").toString());
     device->setModelName(json.value("modelName").toString());
-    device->setFabricIndex(static_cast <quint8> (json.value("fabricIndex").toInt()));
 
     if (json.contains("networkAddress"))
         device->setNetworkAddress(QHostAddress(json.value("networkAddress").toString()));
@@ -225,18 +220,10 @@ Device DeviceList::parse(const QJsonObject &json)
     if (json.contains("networkPort"))
         device->setNetworkPort(static_cast <quint16> (json.value("networkPort").toInt()));
 
-    if (json.contains("thread"))
-        device->setThread(json.value("thread").toBool());
-    else if (device->networkAddress().protocol() == QAbstractSocket::IPv6Protocol)
-        device->setThread(true);
+    device->setResumption(QByteArray::fromHex(json.value("resumptionID").toString().toLatin1()), QByteArray::fromHex(json.value("resumptionSharedSecret").toString().toLatin1()));
 
     if (json.contains("lastSeen"))
         device->setLastSeen(json.value("lastSeen").toVariant().toLongLong());
-
-    device->setResumption(QByteArray::fromHex(json.value("resumptionID").toString().toLatin1()), QByteArray::fromHex(json.value("resumptionSharedSecret").toString().toLatin1()));
-
-    if (json.contains("session"))
-        device->parseSession(json.value("session").toObject());
 
     for (int i = 0; i < endpoints.count(); i++)
     {
@@ -251,6 +238,9 @@ Device DeviceList::parse(const QJsonObject &json)
         endpoint->meta().insert(item.value("meta").toObject().toVariantMap());
         device->endpoints().insert(endpointId, endpoint);
     }
+
+    if (json.contains("session"))
+        device->parseSession(json.value("session").toObject());
 
     return device;
 }
@@ -562,7 +552,32 @@ QJsonArray DeviceList::serialize(void)
     for (int i = 0; i < count(); i++)
     {
         const Device &device = at(i);
-        QJsonObject json = {{"nodeId", device->address()}, {"name", device->name()}, {"active", device->active()}, {"discovery", device->discovery()}, {"cloud", device->cloud()}};
+        QJsonObject json = {{"nodeId", device->address()}, {"name", device->name()}, {"active", device->active()}, {"discovery", device->discovery()}, {"cloud", device->cloud()}, {"thread", device->thread()}};
+        QJsonArray endpoints;
+
+        for (auto it = device->endpoints().begin(); it != device->endpoints().end(); it++)
+        {
+            const Endpoint &endpoint = it.value();
+            QJsonObject item = {{"endpointId", endpoint->id()}};
+
+            if (!endpoint->clusters().isEmpty())
+            {
+                QJsonArray clusters;
+
+                for (int j = 0; j < endpoint->clusters().count(); j++)
+                    clusters.append(static_cast <qint64> (endpoint->clusters().at(j)));
+
+                item.insert("clusters", clusters);
+            }
+
+            if (!endpoint->meta().isEmpty())
+                item.insert("meta", QJsonObject::fromVariantMap(endpoint->meta()));
+
+            endpoints.append(item);
+        }
+
+        if (!device->note().isEmpty())
+            json.insert("note", device->note());
 
         if (device->vendorId())
             json.insert("vendorId", device->vendorId());
@@ -579,20 +594,11 @@ QJsonArray DeviceList::serialize(void)
         if (!device->modelName().isEmpty())
             json.insert("modelName", device->modelName());
 
-        if (!device->note().isEmpty())
-            json.insert("note", device->note());
-
         if (!device->networkAddress().isNull())
             json.insert("networkAddress", device->networkAddress().toString());
 
         if (device->networkPort() != MATTER_PORT)
             json.insert("networkPort", device->networkPort());
-
-        if (device->thread())
-            json.insert("thread", true);
-
-        if (device->lastSeen())
-            json.insert("lastSeen", device->lastSeen());
 
         if (!device->resumptionId().isEmpty())
             json.insert("resumptionID", QString(device->resumptionId().toHex()));
@@ -600,36 +606,14 @@ QJsonArray DeviceList::serialize(void)
         if (!device->resumptionSecret().isEmpty())
             json.insert("resumptionSharedSecret", QString(device->resumptionSecret().toHex()));
 
+        if (device->lastSeen())
+            json.insert("lastSeen", device->lastSeen());
+
+        if (!endpoints.isEmpty())
+            json.insert("endpoints", endpoints);
+
         if (device->sessionStored())
             json.insert("session", device->serializeSession());
-
-        if (!device->endpoints().isEmpty())
-        {
-            QJsonArray endpoints;
-
-            for (auto it = device->endpoints().begin(); it != device->endpoints().end(); it++)
-            {
-                const Endpoint &endpoint = it.value();
-                QJsonObject item = {{"endpointId", endpoint->id()}};
-
-                if (!endpoint->clusters().isEmpty())
-                {
-                    QJsonArray clusters;
-
-                    for (int j = 0; j < endpoint->clusters().count(); j++)
-                        clusters.append(static_cast <qint64> (endpoint->clusters().at(j)));
-
-                    item.insert("clusters", clusters);
-                }
-
-                if (!endpoint->meta().isEmpty())
-                    item.insert("meta", QJsonObject::fromVariantMap(endpoint->meta()));
-
-                endpoints.append(item);
-            }
-
-            json.insert("endpoints", endpoints);
-        }
 
         array.append(json);
     }
